@@ -1,24 +1,31 @@
+import os
+from dotenv import load_dotenv
 from pathlib import Path
+from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
+load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-9ggxv%h1lmv%15-@t10w-c(!e2a)r08p8&8jda89bo7iacy9@*'
+SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
 ALLOWED_HOSTS = []
 
+# Custom user model
+AUTH_USER_MODEL = 'accounts.User'
+
 
 # Application definition
 
 INSTALLED_APPS = [
+    'unfold',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -27,8 +34,78 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
+    "rest_framework_simplejwt.token_blacklist",
     'apps.core.apps.CoreConfig',
+    'apps.accounts.apps.AccountsConfig',
+    'apps.facilities.apps.FacilitiesConfig',
+    'apps.services.apps.ServicesConfig',
+    'apps.operations.apps.OperationsConfig',
+    'django.contrib.gis',
+
 ]
+
+
+UNFOLD = {
+    "SITE_TITLE": "MediFind Admin",
+    "SITE_HEADER": "MediFind",
+    "SITE_SUBHEADER": "Healthcare & Facility Management",
+    "SITE_SYMBOL": "local_hospital",  # Material icon symbol
+    "SHOW_HISTORY": True,
+    "COLORS": {
+        "primary": {
+            "50": "236 253 245",
+            "100": "209 250 229",
+            "200": "167 243 208",
+            "300": "110 231 183",
+            "400": "52 211 153",
+            "500": "16 185 129",
+            "600": "5 150 105",
+            "700": "4 120 87",
+            "800": "6 95 70",
+            "900": "6 78 59",
+            "950": "2 44 34",
+        },
+    },
+    "SIDEBAR": {
+        "show_search": True,
+        "show_all_applications": False,
+        "navigation": [
+            {
+                "title": "Overview",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Dashboard",
+                        "icon": "dashboard",
+                        "link": "/admin/",
+                    },
+                ],
+            },
+            {
+                "title": "Users & Patients",
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Users",
+                        "icon": "people",
+                        "link": "/admin/accounts/user/",
+                    },
+                    {
+                        "title": "Patient Profiles",
+                        "icon": "person_search",
+                        "link": "/admin/accounts/patientprofile/",
+                    },
+                    {
+                        "title": "Groups",
+                        "icon": "group_work",
+                        "link": "/admin/auth/group/",
+                    },
+                ],
+            },
+        ],
+    },
+}
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -67,8 +144,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.contrib.gis.db.backends.postgis',
+        'NAME': os.getenv('DB_NAME'),
+        'USER': os.getenv('DB_USER'),
+        'PASSWORD': os.getenv('DB_PASSWORD'),
+        'HOST': os.getenv('DB_HOST'),
+        'PORT': os.getenv('DB_PORT'),
     }
 }
 
@@ -117,3 +198,35 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
 ]
+
+# Django REST Framework configuration.
+REST_FRAMEWORK = {
+    # Require JWT authentication when an endpoint needs authentication.
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+
+    # Allow public access by default.
+    # Individual views can enforce authentication where necessary.
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.AllowAny",
+    ],
+}
+
+# JSON Web Token configuration for MediFind.
+SIMPLE_JWT = {
+    # Access tokens are valid for 30 minutes.
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
+
+    # Refresh tokens are valid for 1 day.
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+
+    # Use the Authorization header to send access tokens.
+    "AUTH_HEADER_TYPES": ("Bearer",),
+
+    # Rotate refresh tokens when they are used.
+    "ROTATE_REFRESH_TOKENS": True,
+
+    # Blacklist old refresh tokens after rotation.
+    "BLACKLIST_AFTER_ROTATION": True,
+}
