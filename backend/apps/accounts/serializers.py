@@ -1,14 +1,18 @@
+# Django password validation.
 from django.contrib.auth.password_validation import validate_password
+
+# Django REST Framework serializers.
 from rest_framework import serializers
 
-from .models import User, PatientProfile
+# Simple JWT authentication serializer.
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from django.contrib.auth.password_validation import validate_password
-from rest_framework import serializers
+# Invalidate expired tokens
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 
+# MediFind account models.
 from .models import User, PatientProfile
-
 
 class PatientRegistrationSerializer(serializers.ModelSerializer):
     # Accepts the password but never includes it in API responses.
@@ -117,3 +121,74 @@ class UserProfileSerializer(serializers.ModelSerializer):
         # Users can view their details but cannot change them through this serializer.
         read_only_fields = fields
 
+class PatientProfileSerializer(serializers.ModelSerializer):
+    """
+    Allows patients to retrieve and update their matching preferences.
+    """
+
+    class Meta:
+        model = PatientProfile
+        fields = [
+            "preferred_ownership",
+            "preferred_distance_km",
+            "created_at",
+            "updated_at",
+        ]
+
+        # Timestamps are managed automatically by Django.
+        read_only_fields = ["created_at", "updated_at"]
+
+    def validate_preferred_distance_km(self, value):
+        # Keep the patient's search radius within a sensible range.
+        if not 1 <= value <= 100:
+            raise serializers.ValidationError(
+                "Preferred distance must be between 1 and 100 km."
+            )
+        return value
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    password = serializers.CharField(
+        write_only=True,
+        validators=[validate_password],
+        style={"input_type": "password"},
+    )
+    confirm_password = serializers.CharField(
+        write_only=True,
+        style={"input_type": "password"},
+    )
+
+    def validate(self, attrs):
+        if attrs["password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({
+                "password": "The passwords do not match."
+            })
+        return attrs
+
+class LogoutSerializer(serializers.Serializer):
+    """
+    Validates and blacklists a user's refresh token during logout.
+    """
+
+    refresh = serializers.CharField()
+
+    def validate(self, attrs):
+        try:
+            # Convert the submitted refresh token into a token object.
+            token = RefreshToken(attrs["refresh"])
+
+            # Invalidate the refresh token.
+            token.blacklist()
+
+        except TokenError:
+            raise serializers.ValidationError({
+                "refresh": "The refresh token is invalid or has already been blacklisted."
+            })
+
+        return attrs

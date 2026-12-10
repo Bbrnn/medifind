@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
+    'drf_spectacular',
     "rest_framework_simplejwt.token_blacklist",
     'apps.core.apps.CoreConfig',
     'apps.accounts.apps.AccountsConfig',
@@ -199,6 +200,8 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
 ]
 
+
+
 # Django REST Framework configuration.
 REST_FRAMEWORK = {
     # Require JWT authentication when an endpoint needs authentication.
@@ -211,7 +214,28 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.AllowAny",
     ],
+    
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Medifind API",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SECURITY": [{"BearerAuth": []}],
+    "COMPONENTS": {
+        "securitySchemes": {
+            "BearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+            }
+        }
+    },
+    "SWAGGER_UI_SETTINGS": {
+        "persistAuthorization": True,
+    },
+}   
 
 # JSON Web Token configuration for MediFind.
 SIMPLE_JWT = {
@@ -230,3 +254,5 @@ SIMPLE_JWT = {
     # Blacklist old refresh tokens after rotation.
     "BLACKLIST_AFTER_ROTATION": True,
 }
+
+  
