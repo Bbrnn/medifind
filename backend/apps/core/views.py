@@ -1,10 +1,14 @@
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
+from django.shortcuts import render
 
-@api_view(['GET'])
+from django.http import JsonResponse
+
+
 def health_check(request):
-    return Response({
+    """
+    Simple API health-check endpoint.
+    Confirms that the MediFind backend is responding.
+    """
+    return JsonResponse({
         "message": "MediFind API is running!",
         "status": "success"
-        
     })
