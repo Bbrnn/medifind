@@ -1,34 +1,60 @@
+import os
+from decouple import config
 from pathlib import Path
+from dotenv import load_dotenv
+from datetime import timedelta
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+
+
+# Load environment variables from the backend directory.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-9ggxv%h1lmv%15-@t10w-c(!e2a)r08p8&8jda89bo7iacy9@*'
+# Security and environment configuration.
+SECRET_KEY = os.getenv("SECRET_KEY")
+DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
-
+ALLOWED_HOSTS = os.getenv(
+    "ALLOWED_HOSTS",
+    "127.0.0.1,localhost"
+).split(",")
 
 # Application definition
 
 INSTALLED_APPS = [
+    #Django apps
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.gis', # GIS support
+
+    #Third-party apps
     'rest_framework',
-    'corsheaders',
+    "rest_framework_simplejwt.token_blacklist",
+    'drf_spectacular', # Swagger API documentation
+    'corsheaders', # Cross-Origin Resource Sharing support
+
+    #Medifind apps
     'apps.core.apps.CoreConfig',
+    'apps.accounts.apps.AccountsConfig',
+    'apps.facilities.apps.FacilitiesConfig',
+    'apps.services.apps.ServicesConfig',
+    'apps.operations.apps.OperationsConfig',
+    'apps.insurance.apps.InsuranceConfig',
+    'apps.integrations.apps.IntegrationsConfig',
+    'apps.recommendations.apps.RecommendationsConfig',
 ]
+
+# Use the custom MediFind user model.
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -65,10 +91,15 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# PostgreSQL database with PostGIS spatial support.
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.contrib.gis.db.backends.postgis',
+        'NAME': os.getenv('DB_NAME'),
+        'USER': os.getenv('DB_USER'),
+        'PASSWORD': os.getenv('DB_PASSWORD'),
+        'HOST': os.getenv('DB_HOST', '127.0.0.1'),
+        'PORT': os.getenv('DB_PORT', '5432'),
     }
 }
 
@@ -117,3 +148,81 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
 ]
+
+
+# Django REST Framework configuration.
+REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}
+
+# API documentation configuration.
+SPECTACULAR_SETTINGS = {
+    "TITLE": "MediFind API",
+    "DESCRIPTION": """
+    MediFind is a healthcare facility discovery and recommendation platform.
+
+    The API supports:
+    - Patient registration and authentication
+    - Hospital discovery and search
+    - Healthcare facility information
+    - Medical services
+    - Insurance information
+    - Personalised hospital recommendations
+    - Hospital representative management
+    """,
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}
+
+
+# JWT authentication and token security settings.
+SIMPLE_JWT = {
+    # Access tokens expire after five minutes.
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),
+
+    # Refresh tokens expire after one day.
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+
+    # Issue a new refresh token whenever an old one is used.
+    "ROTATE_REFRESH_TOKENS": True,
+
+    # Blacklist the old refresh token after rotation.
+    "BLACKLIST_AFTER_ROTATION": True,
+
+    # Use the configured Django SECRET_KEY for signing.
+    "ALGORITHM": "HS256",
+
+    # Include the user's ID in the token.
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+
+    # Standard Authorization header.
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
+
+
+#Password reset
+
+# Frontend URL used for password-reset links.
+FRONTEND_URL = config("FRONTEND_URL")
+
+# Email configuration.
+EMAIL_BACKEND = config("EMAIL_BACKEND")
+EMAIL_HOST = config("EMAIL_HOST")
+EMAIL_PORT = config("EMAIL_PORT", cast=int)
+
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", cast=bool)
+EMAIL_USE_SSL = config("EMAIL_USE_SSL", cast=bool)
+
+EMAIL_HOST_USER = config("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
+
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL")

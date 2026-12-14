@@ -1,0 +1,11 @@
+openapi: 3.0.3
+info:
+  title: MediFind API
+  version: 1.0.0
+  description: "\n    MediFind is a healthcare facility discovery and recommendation
+    platform.\n\n    The API supports:\n    - Patient registration and authentication\n
+    \   - Hospital discovery and search\n    - Healthcare facility information\n    -
+    Medical services\n    - Insurance information\n    - Personalised hospital recommendations\n
+    \   - Hospital representative management\n    "
+paths: {}
+components: {}
